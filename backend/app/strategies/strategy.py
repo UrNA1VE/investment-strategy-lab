@@ -3,7 +3,7 @@ from datetime import date
 from typing import Any
 
 from app.strategies.base import Signal, SignalAction
-from app.strategies.conditions import DateGapCondition, PriceCondition
+from app.strategies.conditions import DailyReturnCondition, DateGapCondition, MovingAVGCondition, PriceCondition
 from app.strategies.sizing import calculate_quantity
 
 
@@ -120,7 +120,7 @@ class RuleStrategy:
 
 
 class StrategyFactory:
-    CONDITION_TYPES = {"date_gap", "price"}
+    CONDITION_TYPES = {"daily_return", "date_gap", "price", "moving_avg"}
 
     @classmethod
     def create(
@@ -168,11 +168,25 @@ class StrategyFactory:
             if "gap" not in config:
                 raise ValueError("date_gap condition requires 'gap'.")
             return DateGapCondition(gap=config["gap"])
-
+        
         comparison = config.get("comparison", "below_or_equal")
+
+        if normalized_type == "moving_avg":
+            if "window" not in config:
+                raise ValueError("moving_avg condition requires 'window'.")
+            return MovingAVGCondition(window=config["window"], comparison=comparison)
+
+        if normalized_type == "daily_return":
+            if "trigger_return" not in config:
+                raise ValueError("daily_return condition requires 'trigger_return'.")
+            return DailyReturnCondition(
+                trigger_return=config["trigger_return"],
+                comparison=comparison,
+            )
+        
         if "trigger_price" not in config:
             raise ValueError("price condition requires 'trigger_price'.")
-
+        
         return PriceCondition(
             trigger_price=config["trigger_price"],
             comparison=comparison,

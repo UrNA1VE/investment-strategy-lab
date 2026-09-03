@@ -9,6 +9,8 @@ class ConditionConfig(BaseModel):
     trigger_price: float | None = Field(default=None, examples=[100.0])
     comparison: str | None = Field(default=None, examples=["below_or_equal"])
     gap: int | None = Field(default=None, examples=[10])
+    window: int| None = Field(default=None, examples=[10])
+    trigger_return: float | None = Field(default=None, examples=[0.05])
 
 
 class SizingConfig(BaseModel):

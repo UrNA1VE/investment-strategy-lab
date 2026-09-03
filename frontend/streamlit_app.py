@@ -41,9 +41,11 @@ def get_json(path: str) -> dict:
 def build_strategy_config(
     name: str,
     condition_type: str,
-    trigger_price: float,
-    comparison: str,
-    gap: int,
+    trigger_price: float | None,
+    trigger_return: float | None,
+    comparison: str | None,
+    gap: int | None,
+    window: int | None,
     action: str,
     sizing_type: str,
     unit: float,
@@ -55,6 +57,19 @@ def build_strategy_config(
         condition = {
             "type": "price",
             "trigger_price": trigger_price,
+            "comparison": comparison,
+        }
+
+    elif condition_type == "moving_avg":
+        condition = {
+            "type": "moving_avg",
+            "window": window,
+            "comparison": comparison,
+        }
+    elif condition_type == "daily_return":
+        condition = {
+            "type": "daily_return",
+            "trigger_return": trigger_return,
             "comparison": comparison,
         }
     else:
@@ -88,7 +103,7 @@ def render_rule_inputs(rule_label: str, action: str, default_name: str, key_pref
     with condition_col:
         condition_type = st.selectbox(
             "Condition",
-            options=["price", "date_gap"],
+            options=["price", "date_gap", "moving_avg", "daily_return"],
             key=f"{key_prefix}_condition_type",
         )
         if condition_type == "price":
@@ -104,11 +119,51 @@ def render_rule_inputs(rule_label: str, action: str, default_name: str, key_pref
                 index=0 if action == "BUY" else 1,
                 key=f"{key_prefix}_comparison",
             )
-            gap = 1
+            gap = None
+            window = None
+            trigger_return = None
+        elif condition_type == "moving_avg":
+            window = st.number_input(
+                "Moving Average Window",
+                min_value=1,
+                value=20,
+                step=1,
+                key=f"{key_prefix}_window",
+            )
+            comparison = st.selectbox(
+                "Comparison",
+                options=["below_or_equal", "above_or_equal"],
+                index=0 if action == "BUY" else 1,
+                key=f"{key_prefix}_ma_comparison",
+            )
+            trigger_price = None
+            trigger_return = None
+            gap = None
+        elif condition_type == "daily_return":
+            trigger_return_percent = st.number_input(
+                "Trigger Daily Return (%)",
+                min_value=-99.0,
+                max_value=100.0,
+                value=-3.0 if action == "BUY" else 5.0,
+                step=0.5,
+                key=f"{key_prefix}_trigger_return",
+            )
+            comparison = st.selectbox(
+                "Comparison",
+                options=["below_or_equal", "above_or_equal"],
+                index=0 if action == "BUY" else 1,
+                key=f"{key_prefix}_return_comparison",
+            )
+            trigger_return = trigger_return_percent / 100
+            trigger_price = None
+            gap = None
+            window = None
         else:
             gap = st.number_input("Gap Days", min_value=1, value=5, step=1, key=f"{key_prefix}_gap")
-            trigger_price = 100.0
-            comparison = "below_or_equal"
+            trigger_price = None
+            trigger_return = None
+            comparison = None
+            window = None
 
     with sizing_col:
         if action == "BUY":
@@ -143,8 +198,10 @@ def render_rule_inputs(rule_label: str, action: str, default_name: str, key_pref
         name=strategy_name,
         condition_type=condition_type,
         trigger_price=trigger_price,
+        trigger_return=trigger_return,
         comparison=comparison,
-        gap=int(gap),
+        gap=int(gap) if gap is not None else None,
+        window=int(window) if window is not None else None,
         action=action,
         sizing_type=sizing_type,
         unit=unit,
