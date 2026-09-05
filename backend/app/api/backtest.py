@@ -5,6 +5,7 @@ from app.domain.stock import StockDataError, StockFactory
 from app.models.requests import BacktestRequest
 from app.models.responses import BacktestResponse, DailyValueResponse, TradeResponse
 from app.strategies.strategy import StrategyFactory
+from app.data.backtest_history import save_backtests
 
 router = APIRouter(prefix="/api", tags=["backtest"])
 
@@ -45,10 +46,12 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
     daily_values = portfolio.run()
     if isinstance(daily_values, str):
         raise HTTPException(status_code=400, detail=daily_values)
+    summary=portfolio.summary()
+    save_backtests(summary=summary)
 
     # Convert pandas rows and domain objects into JSON-friendly response models.
     return BacktestResponse(
-        summary=portfolio.summary(),
+        summary=summary,
         daily_values=[
             DailyValueResponse(
                 date=row.date,

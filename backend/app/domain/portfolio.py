@@ -155,26 +155,21 @@ class Portfolio:
 
         if report_data.empty:
             final_value = self.cash
-            start_date = None
-            end_date = None
         else:
             sorted_report = report_data.sort_values("date").reset_index(drop=True)
             final_value = float(sorted_report.iloc[-1]["total_value"])
-            start_date = sorted_report.iloc[0]["date"]
-            end_date = sorted_report.iloc[-1]["date"]
 
         total_pnl = final_value - self.initial_capital
         total_return = total_pnl / self.initial_capital if self.initial_capital else 0.0
 
-        return {
+        summary = {
             "initial_capital": self.initial_capital,
             "final_value": final_value,
             "total_pnl": total_pnl,
             "total_return": total_return,
             "trade_count": len(self.trades),
-            "start_date": start_date,
-            "end_date": end_date,
         }
+        return summary
 
 
 

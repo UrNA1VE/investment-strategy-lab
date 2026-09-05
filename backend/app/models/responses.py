@@ -48,3 +48,13 @@ class BacktestResponse(BaseModel):
     summary: dict
     daily_values: list[DailyValueResponse]
     trades: list[TradeResponse]
+
+class HistoryLogsResponse(BaseModel):
+    id: str
+    created_at: str
+    initial_capital: float
+    final_value: float
+    total_pnl: float
+    total_return: float
+    trade_count: int
+

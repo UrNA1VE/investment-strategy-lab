@@ -7,3 +7,9 @@ class AppConfig(BaseModel):
 
 
 settings = AppConfig()
+
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+STORAGE_DIR = BASE_DIR / "storage"
+BACKTEST_HISTORY_PATH = STORAGE_DIR / "backtests.json"

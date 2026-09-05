@@ -11,3 +11,4 @@ build/
 node_modules/
 coverage/
 backend/app/data/cache/
+backend/storage/

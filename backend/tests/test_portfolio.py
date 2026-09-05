@@ -131,8 +131,6 @@ def test_portfolio_summary_returns_performance_metrics() -> None:
     assert summary["total_pnl"] == -10.0
     assert summary["total_return"] == -0.01
     assert summary["trade_count"] == 1
-    assert summary["start_date"] == date(2024, 1, 2)
-    assert summary["end_date"] == date(2024, 1, 4)
 
 
 def test_portfolio_run_calculates_cash_percent_from_current_cash_each_day() -> None:
