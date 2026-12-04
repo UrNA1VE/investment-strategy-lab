@@ -36,3 +36,9 @@ def test_prices_endpoint_returns_stock_price_data(monkeypatch) -> None:
     assert response.json()["data_type"] == "daily"
     assert response.json()["row_count"] == 1
     assert response.json()["prices"][0]["date"] == "2024-01-02"
+    quality = response.json()["quality_report"]
+    assert quality["raw_row_count"] == 1
+    assert quality["cleaned_row_count"] == 1
+    assert quality["duplicates_removed"] == 0
+    assert quality["ohlc_anomalies_count"] == 0
+    assert quality["required_columns_present"] is True

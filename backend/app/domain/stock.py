@@ -18,6 +18,7 @@ class Stock(ABC):
     end_date: date
     data_type: str = "daily"
     data: pd.DataFrame = field(init=False, repr=False)
+    quality_report: dict = field(init=False, default_factory=dict)
 
     REQUIRED_COLUMNS: ClassVar[set[str]] = {
         "date",
@@ -96,16 +97,42 @@ class Stock(ABC):
             raise StockDataError(f"Stock data is missing required columns: {missing}.")
 
         data["date"] = pd.to_datetime(data["date"])
-        data = (
-            data.drop_duplicates(subset=["date"])
-            .sort_values("date")
-            .dropna(subset=["open", "high", "low", "close", "adjusted_close"])
-        )
+        raw_row_count = int(len(data))
 
-        if data.empty:
+        deduped = data.drop_duplicates(subset=["date"])
+        duplicates_removed = raw_row_count - int(len(deduped))
+
+        sorted_data = deduped.sort_values("date")
+        cleaned = sorted_data.dropna(subset=["open", "high", "low", "close", "adjusted_close"])
+        missing_values_dropped = int(len(sorted_data)) - int(len(cleaned))
+
+        if cleaned.empty:
             raise StockDataError(f"No valid {self.data_type} rows found for {self.stock_name}.")
 
-        return data
+        ohlc_anomalies = (
+            (cleaned["high"] < cleaned["low"])
+            | (cleaned["high"] < cleaned["open"])
+            | (cleaned["high"] < cleaned["close"])
+            | (cleaned["low"] > cleaned["open"])
+            | (cleaned["low"] > cleaned["close"])
+            | (cleaned["close"] <= 0)
+        )
+        non_positive_volume = cleaned["volume"] <= 0
+
+        self.quality_report = {
+            "raw_row_count": raw_row_count,
+            "cleaned_row_count": int(len(cleaned)),
+            "duplicates_removed": duplicates_removed,
+            "missing_values_dropped": missing_values_dropped,
+            "ohlc_anomalies_count": int(ohlc_anomalies.sum()),
+            "non_positive_volume_count": int(non_positive_volume.sum()),
+            "required_columns_present": True,
+            "date_sorted": bool(cleaned["date"].is_monotonic_increasing),
+            "min_date": cleaned["date"].min().date().isoformat(),
+            "max_date": cleaned["date"].max().date().isoformat(),
+        }
+
+        return cleaned
 
 
 class DailyStock(Stock):

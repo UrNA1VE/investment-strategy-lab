@@ -10,6 +10,23 @@ from app.data.backtest_history import save_backtests
 router = APIRouter(prefix="/api", tags=["backtest"])
 
 
+def _format_strategy_summary(request: BacktestRequest) -> str:
+    parts = []
+    for strategy in request.strategies:
+        cond = strategy.condition
+        if cond.type == "price":
+            cond_text = f"price {cond.comparison} {cond.trigger_price}"
+        elif cond.type == "moving_avg":
+            cond_text = f"MA({cond.window}) {cond.comparison}"
+        elif cond.type == "daily_return":
+            pct = (cond.trigger_return or 0.0) * 100
+            cond_text = f"ret {cond.comparison} {pct:.1f}%"
+        else:
+            cond_text = f"every {cond.gap}d"
+        parts.append(f"{strategy.action}: {cond_text} [{strategy.sizing.type}={strategy.sizing.unit}]")
+    return " | ".join(parts)
+
+
 @router.post("/backtest", response_model=BacktestResponse)
 def run_backtest(request: BacktestRequest) -> BacktestResponse:
     # Load market data for the requested ticker and date range.
@@ -46,21 +63,32 @@ def run_backtest(request: BacktestRequest) -> BacktestResponse:
     daily_values = portfolio.run()
     if isinstance(daily_values, str):
         raise HTTPException(status_code=400, detail=daily_values)
-    summary=portfolio.summary()
-    save_backtests(summary=summary)
+    summary = portfolio.summary()
+    daily_value_responses = [
+        DailyValueResponse(
+            date=row.date,
+            cash=float(row.cash),
+            positions_value=float(row.positions_value),
+            total_value=float(row.total_value),
+        )
+        for row in daily_values.itertuples(index=False)
+    ]
+    save_backtests(
+        summary=summary,
+        metadata={
+            "ticker": stock.stock_name,
+            "start_date": request.start_date.isoformat(),
+            "end_date": request.end_date.isoformat(),
+            "data_type": stock.data_type,
+            "strategy_summary": _format_strategy_summary(request),
+            "daily_values": [item.model_dump(mode="json") for item in daily_value_responses],
+        },
+    )
 
     # Convert pandas rows and domain objects into JSON-friendly response models.
     return BacktestResponse(
         summary=summary,
-        daily_values=[
-            DailyValueResponse(
-                date=row.date,
-                cash=float(row.cash),
-                positions_value=float(row.positions_value),
-                total_value=float(row.total_value),
-            )
-            for row in daily_values.itertuples(index=False)
-        ],
+        daily_values=daily_value_responses,
         trades=[
             TradeResponse(
                 stock_name=trade.stock_name,

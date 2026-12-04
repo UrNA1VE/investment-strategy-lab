@@ -6,7 +6,11 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 
-def test_backtest_endpoint_runs_portfolio_backtest(monkeypatch) -> None:
+def test_backtest_endpoint_runs_portfolio_backtest(monkeypatch, tmp_path) -> None:
+    history_path = tmp_path / "backtests.json"
+    monkeypatch.setattr("app.data.backtest_history.STORAGE_DIR", tmp_path)
+    monkeypatch.setattr("app.data.backtest_history.BACKTEST_HISTORY_PATH", history_path)
+
     raw_data = pd.DataFrame(
         {
             "Date": pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04"]),
@@ -21,7 +25,8 @@ def test_backtest_endpoint_runs_portfolio_backtest(monkeypatch) -> None:
 
     monkeypatch.setattr("app.domain.stock.yf.download", lambda **kwargs: raw_data)
 
-    response = TestClient(app).post(
+    client = TestClient(app)
+    response = client.post(
         "/api/backtest",
         json={
             "ticker": "aapl",
@@ -53,3 +58,12 @@ def test_backtest_endpoint_runs_portfolio_backtest(monkeypatch) -> None:
     assert body["summary"]["trade_count"] == 1
     assert body["daily_values"][-1]["total_value"] == 1010
     assert body["trades"][0]["side"] == "BUY"
+
+    history_resp = client.get("/api/history")
+    assert history_resp.status_code == 200
+    records = history_resp.json()
+    assert len(records) == 1
+    assert records[0]["ticker"] == "AAPL"
+    assert records[0]["data_type"] == "daily"
+    assert "BUY:" in records[0]["strategy_summary"]
+    assert len(records[0]["daily_values"]) == 3

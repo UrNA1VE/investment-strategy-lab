@@ -1,11 +1,24 @@
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
     status: str
     service: str
+
+
+class DataQualityReport(BaseModel):
+    raw_row_count: int
+    cleaned_row_count: int
+    duplicates_removed: int
+    missing_values_dropped: int
+    ohlc_anomalies_count: int
+    non_positive_volume_count: int
+    required_columns_present: bool
+    date_sorted: bool
+    min_date: str | None = None
+    max_date: str | None = None
 
 
 class PriceBarResponse(BaseModel):
@@ -25,6 +38,7 @@ class PriceDataResponse(BaseModel):
     data_type: str
     row_count: int
     prices: list[PriceBarResponse]
+    quality_report: DataQualityReport | None = None
 
 
 class DailyValueResponse(BaseModel):
@@ -57,4 +71,10 @@ class HistoryLogsResponse(BaseModel):
     total_pnl: float
     total_return: float
     trade_count: int
+    ticker: str | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    data_type: str | None = None
+    strategy_summary: str | None = None
+    daily_values: list[DailyValueResponse] = Field(default_factory=list)
 
