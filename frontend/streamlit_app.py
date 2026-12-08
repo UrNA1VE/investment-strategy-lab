@@ -9,7 +9,6 @@ import streamlit as st
 from analytics import (
     apply_default_state,
     build_portfolio_analytics,
-    build_sensitivity_configs,
     describe_rule,
     prepare_price_frame,
 )
@@ -19,7 +18,6 @@ from charts import (
     capital_allocation_chart,
     drawdown_chart,
     price_and_signals_chart,
-    sensitivity_comparison_chart,
 )
 from history_view import render_history
 from strategy_form import render_rule_inputs
@@ -56,7 +54,6 @@ def _store_run_results(prices: dict, backtest: dict, payload: dict) -> None:
     st.session_state["backtest_payload"] = backtest
     st.session_state["last_payload"] = payload
     st.session_state["last_error"] = None
-    st.session_state["sensitivity_df"] = None
 
 
 def _initialize_defaults() -> None:
@@ -237,43 +234,6 @@ with tab_dashboard:
     with sub_right:
         st.markdown("**Portfolio Drawdown (Peak-to-Trough %)**")
         st.altair_chart(drawdown_chart(portfolio_df), use_container_width=True)
-
-    with st.expander("What-If Parameter Sensitivity Sweep (3 Variations)", expanded=False):
-        st.caption(
-            "Tests 3 parameter variations around your primary rule using the same `/api/backtest` engine "
-            "to evaluate parameter stability."
-        )
-        if st.button("Run 3-Variation Sensitivity Sweep", key="run_sweep_btn"):
-            sweep_configs = build_sensitivity_configs(last_payload)
-            sweep_rows = []
-            try:
-                for label, sweep_payload in sweep_configs:
-                    res = post_json("/api/backtest", sweep_payload)
-                    s = res["summary"]
-                    sweep_rows.append(
-                        {
-                            "variation": label,
-                            "final_value": s["final_value"],
-                            "total_pnl": s["total_pnl"],
-                            "total_return": s["total_return"],
-                            "trade_count": s["trade_count"],
-                        }
-                    )
-                st.session_state["sensitivity_df"] = pd.DataFrame(sweep_rows)
-            except (HTTPError, URLError) as exc:
-                st.error(f"Sensitivity sweep failed: {exc}")
-
-        sweep_df = st.session_state.get("sensitivity_df")
-        if isinstance(sweep_df, pd.DataFrame) and not sweep_df.empty:
-            s_c1, s_c2 = st.columns([1.2, 1])
-            with s_c1:
-                st.altair_chart(sensitivity_comparison_chart(sweep_df), use_container_width=True)
-            with s_c2:
-                fmt_sweep = sweep_df.copy()
-                fmt_sweep["final_value"] = fmt_sweep["final_value"].map(lambda v: f"${v:,.2f}")
-                fmt_sweep["total_pnl"] = fmt_sweep["total_pnl"].map(lambda v: f"${v:+,.2f}")
-                fmt_sweep["total_return"] = fmt_sweep["total_return"].map(lambda v: f"{v:+.2%}")
-                st.dataframe(fmt_sweep, use_container_width=True, hide_index=True)
 
 # ---------------------------------------------------------------------------
 # Tab 2: Signal Audit, Export & Multi-Run Comparison

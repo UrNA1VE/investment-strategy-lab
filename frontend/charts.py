@@ -213,29 +213,6 @@ def drawdown_chart(portfolio_df: pd.DataFrame) -> alt.Chart:
     )
 
 
-def sensitivity_comparison_chart(sweep_df: pd.DataFrame) -> alt.Chart:
-    return (
-        alt.Chart(sweep_df)
-        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
-        .encode(
-            x=alt.X("variation:N", title="Parameter Variation", sort=None),
-            y=alt.Y("total_return:Q", title="Total Return", axis=alt.Axis(format=".1%")),
-            color=alt.condition(
-                alt.datum.total_return >= 0,
-                alt.value("#10B981"),
-                alt.value("#EF4444"),
-            ),
-            tooltip=[
-                alt.Tooltip("variation:N", title="Variation"),
-                alt.Tooltip("total_return:Q", title="Total Return", format=".2%"),
-                alt.Tooltip("final_value:Q", title="Final Value", format="$,.2f"),
-                alt.Tooltip("trade_count:Q", title="Signals/Trades"),
-            ],
-        )
-        .properties(height=240)
-    )
-
-
 def history_comparison_chart(compare_df: pd.DataFrame) -> alt.Chart:
     return (
         alt.Chart(compare_df)

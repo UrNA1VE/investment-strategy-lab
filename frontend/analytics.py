@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 from datetime import date, timedelta
 from math import sqrt
 
@@ -150,54 +149,3 @@ def build_portfolio_analytics(
         "sharpe_approx": sharpe,
     }
     return merged, kpis
-
-
-def build_sensitivity_configs(base_payload: dict) -> list[tuple[str, dict]]:
-    strategies = base_payload.get("strategies", [])
-    if not strategies:
-        return []
-
-    target_idx = 0
-    for idx, strat in enumerate(strategies):
-        if strat.get("action") == "BUY":
-            target_idx = idx
-            break
-
-    cond = strategies[target_idx]["condition"]
-    cond_type = cond["type"]
-    variations: list[tuple[str, dict]] = []
-
-    if cond_type == "moving_avg":
-        base_w = int(cond.get("window") or 20)
-        candidates = sorted({max(3, base_w - 10), base_w, base_w + 10})
-        for w in candidates:
-            payload_copy = copy.deepcopy(base_payload)
-            payload_copy["strategies"][target_idx]["condition"]["window"] = w
-            tag = f"MA({w})" + (" [Current]" if w == base_w else "")
-            variations.append((tag, payload_copy))
-    elif cond_type == "daily_return":
-        base_r = float(cond.get("trigger_return") or -0.02)
-        candidates = [round(base_r - 0.015, 4), round(base_r, 4), round(base_r + 0.015, 4)]
-        for r in candidates:
-            payload_copy = copy.deepcopy(base_payload)
-            payload_copy["strategies"][target_idx]["condition"]["trigger_return"] = r
-            tag = f"Ret {r * 100:+.1f}%" + (" [Current]" if r == round(base_r, 4) else "")
-            variations.append((tag, payload_copy))
-    elif cond_type == "date_gap":
-        base_g = int(cond.get("gap") or 5)
-        candidates = sorted({max(1, base_g - 2), base_g, base_g + 5})
-        for g in candidates:
-            payload_copy = copy.deepcopy(base_payload)
-            payload_copy["strategies"][target_idx]["condition"]["gap"] = g
-            tag = f"Every {g}d" + (" [Current]" if g == base_g else "")
-            variations.append((tag, payload_copy))
-    else:
-        base_p = float(cond.get("trigger_price") or 100.0)
-        for mult in (0.95, 1.0, 1.05):
-            p = round(base_p * mult, 2)
-            payload_copy = copy.deepcopy(base_payload)
-            payload_copy["strategies"][target_idx]["condition"]["trigger_price"] = p
-            tag = f"Price ${p:,.2f}" + (" [Current]" if mult == 1.0 else "")
-            variations.append((tag, payload_copy))
-
-    return variations
