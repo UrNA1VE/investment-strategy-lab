@@ -28,6 +28,21 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+st.markdown(
+    """
+    <style>
+    section[data-testid="stSidebar"][aria-expanded="true"] {
+        min-width: 380px !important;
+        width: 380px !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+        padding-top: 1rem;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 TRADE_COLUMNS = [
     "trade_date",
     "side",
@@ -69,30 +84,31 @@ _initialize_defaults()
 # Sidebar: Ingestion & Capital + Strategy Rules
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.header("Data Solution Controls")
     st.subheader("1. Ingestion & Capital")
-    initial_capital = st.number_input(
-        "Initial Capital ($)",
-        min_value=100.0,
-        step=500.0,
-        key="initial_capital",
-    )
+    top_c1, top_c2 = st.columns(2)
+    with top_c1:
+        ticker = st.text_input("Ticker", key="ticker_input").strip().upper()
+    with top_c2:
+        initial_capital = st.number_input(
+            "Capital ($)",
+            min_value=100.0,
+            step=500.0,
+            key="initial_capital",
+        )
 
-    ticker = st.text_input("Ticker Symbol", key="ticker_input").strip().upper()
-    date_c1, date_c2 = st.columns(2)
+    date_c1, date_c2, gran_c3 = st.columns([1, 1, 0.85])
     with date_c1:
         start_date = st.date_input("Start Date", key="start_date")
     with date_c2:
         end_date = st.date_input("End Date", key="end_date")
+    with gran_c3:
+        data_type = st.selectbox(
+            "Granularity",
+            options=["daily", "hourly"],
+            key="data_type",
+            help="yfinance supports hourly bars for shorter lookback windows (typically <= 730 days).",
+        )
 
-    data_type = st.selectbox(
-        "Granularity",
-        options=["daily", "hourly"],
-        key="data_type",
-        help="yfinance supports hourly bars for shorter lookback windows (typically <= 730 days).",
-    )
-
-    st.divider()
     st.subheader("2. Strategy Rules")
     buy_rule_config = render_rule_inputs(
         "Enable BUY Rule", "BUY", "buy_rule", "buy", start_date, end_date, compact=True

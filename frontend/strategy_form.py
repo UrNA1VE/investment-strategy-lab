@@ -92,7 +92,7 @@ def render_rule_inputs(
     _ensure_default(f"{key_prefix}_start", start_date)
     _ensure_default(f"{key_prefix}_end", end_date)
 
-    container = st.expander(f"{action} Rule Settings", expanded=action == "BUY") if compact else st.container()
+    container = st.expander(f"{action} Rule Settings", expanded=False) if compact else st.container()
     with container:
         strategy_name = st.text_input("Rule Name", key=f"{key_prefix}_name")
 
@@ -109,43 +109,52 @@ def render_rule_inputs(
         window: int | None = None
 
         if condition_type == "price":
-            trigger_price = st.number_input(
-                "Trigger Price ($)",
-                min_value=0.01,
-                step=5.0,
-                key=f"{key_prefix}_trigger_price",
-            )
-            comparison = st.selectbox(
-                "Comparison",
-                options=["below_or_equal", "above_or_equal"],
-                key=f"{key_prefix}_comparison",
-            )
+            p_c1, p_c2 = st.columns(2)
+            with p_c1:
+                trigger_price = st.number_input(
+                    "Trigger Price ($)",
+                    min_value=0.01,
+                    step=5.0,
+                    key=f"{key_prefix}_trigger_price",
+                )
+            with p_c2:
+                comparison = st.selectbox(
+                    "Comparison",
+                    options=["below_or_equal", "above_or_equal"],
+                    key=f"{key_prefix}_comparison",
+                )
         elif condition_type == "moving_avg":
-            window = st.number_input(
-                "Moving Average Window",
-                min_value=1,
-                max_value=250,
-                step=1,
-                key=f"{key_prefix}_window",
-            )
-            comparison = st.selectbox(
-                "Comparison",
-                options=["below_or_equal", "above_or_equal"],
-                key=f"{key_prefix}_ma_comparison",
-            )
+            m_c1, m_c2 = st.columns(2)
+            with m_c1:
+                window = st.number_input(
+                    "MA Window",
+                    min_value=1,
+                    max_value=250,
+                    step=1,
+                    key=f"{key_prefix}_window",
+                )
+            with m_c2:
+                comparison = st.selectbox(
+                    "Comparison",
+                    options=["below_or_equal", "above_or_equal"],
+                    key=f"{key_prefix}_ma_comparison",
+                )
         elif condition_type == "daily_return":
-            trigger_return_percent = st.number_input(
-                "Trigger Daily Return (%)",
-                min_value=-99.0,
-                max_value=100.0,
-                step=0.5,
-                key=f"{key_prefix}_trigger_return",
-            )
-            comparison = st.selectbox(
-                "Comparison",
-                options=["below_or_equal", "above_or_equal"],
-                key=f"{key_prefix}_return_comparison",
-            )
+            r_c1, r_c2 = st.columns(2)
+            with r_c1:
+                trigger_return_percent = st.number_input(
+                    "Daily Return (%)",
+                    min_value=-99.0,
+                    max_value=100.0,
+                    step=0.5,
+                    key=f"{key_prefix}_trigger_return",
+                )
+            with r_c2:
+                comparison = st.selectbox(
+                    "Comparison",
+                    options=["below_or_equal", "above_or_equal"],
+                    key=f"{key_prefix}_return_comparison",
+                )
             trigger_return = trigger_return_percent / 100.0
         else:
             gap = st.number_input("Gap Days", min_value=1, step=1, key=f"{key_prefix}_gap")
@@ -154,26 +163,28 @@ def render_rule_inputs(
         if st.session_state[f"{key_prefix}_sizing_type"] not in sizing_options:
             st.session_state[f"{key_prefix}_sizing_type"] = sizing_options[0]
 
-        sizing_type = st.selectbox(
-            "Position Sizing",
-            options=sizing_options,
-            key=f"{key_prefix}_sizing_type",
-        )
-
-        if sizing_type == "fixed_shares":
-            if not isinstance(st.session_state[f"{key_prefix}_unit"], int) or st.session_state[f"{key_prefix}_unit"] < 1:
-                st.session_state[f"{key_prefix}_unit"] = 1
-            unit = st.number_input("Shares per Signal", min_value=1, step=1, key=f"{key_prefix}_unit")
-        else:
-            if float(st.session_state[f"{key_prefix}_unit"]) > 1.0 or float(st.session_state[f"{key_prefix}_unit"]) < 0.01:
-                st.session_state[f"{key_prefix}_unit"] = 0.5
-            unit = st.number_input(
-                "Allocation Fraction (0.01 - 1.0)",
-                min_value=0.01,
-                max_value=1.0,
-                step=0.05,
-                key=f"{key_prefix}_unit",
+        s_c1, s_c2 = st.columns(2)
+        with s_c1:
+            sizing_type = st.selectbox(
+                "Sizing",
+                options=sizing_options,
+                key=f"{key_prefix}_sizing_type",
             )
+        with s_c2:
+            if sizing_type == "fixed_shares":
+                if not isinstance(st.session_state[f"{key_prefix}_unit"], int) or st.session_state[f"{key_prefix}_unit"] < 1:
+                    st.session_state[f"{key_prefix}_unit"] = 1
+                unit = st.number_input("Shares", min_value=1, step=1, key=f"{key_prefix}_unit")
+            else:
+                if float(st.session_state[f"{key_prefix}_unit"]) > 1.0 or float(st.session_state[f"{key_prefix}_unit"]) < 0.01:
+                    st.session_state[f"{key_prefix}_unit"] = 0.5
+                unit = st.number_input(
+                    "Fraction",
+                    min_value=0.01,
+                    max_value=1.0,
+                    step=0.05,
+                    key=f"{key_prefix}_unit",
+                )
 
         date_col_1, date_col_2 = st.columns(2)
         with date_col_1:
