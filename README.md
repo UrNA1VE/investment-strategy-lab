@@ -4,32 +4,38 @@ Cloud Investment Strategy Lab is a containerized data analytics project for runn
 
 ## Completed Features
 
-- Fetch daily or hourly stock price data from yfinance.
-- Run a rule-based backtest through a FastAPI endpoint.
-- Configure buy and sell trading rules from a Streamlit page.
-- View two result charts: stock price and portfolio value.
-- Run the backend and frontend locally as separate services.
-- Run the backend and frontend locally with Docker Compose.
-- Deploy backend and frontend containers to Azure Container Apps.
-- Build and push Docker images through a manual GitHub Actions workflow.
+- Fetch `daily` or `hourly` stock price data from yfinance.
+- Run rule-based backtests through FastAPI endpoints with persisted run history (`GET /api/history`).
+- Configure buy and sell trading rules (`moving_avg`, `daily_return`, `price`, `date_gap`) and sizing (`cash_percent`, `position_percent`, `fixed_shares`) from a compact Streamlit sidebar (`1. Ingestion & Capital` + `2. Strategy Rules`) that auto-runs a default scenario on first load.
+- Review a 6-card KPI summary strip (`Initial Capital`, `Final Value`, `Strategy Return`, `Buy & Hold Return`, `Max Drawdown`, `Executed / Total Signals`).
+- Explore interactive Altair visualizations on the **Strategy & KPI Dashboard** tab:
+  - Price chart with active MA/price thresholds and `BUY` / `SELL` markers (plus optional `INVALID` signal overlay).
+  - Strategy equity curve vs. Buy-and-Hold benchmark.
+  - Capital allocation stacked area chart (`Invested Equity` vs. `Cash Reserve`).
+  - Portfolio peak-to-trough drawdown (`%`) chart.
+- Inspect and export runs on the **Signal Audit & Compare** tab:
+  - Filter trade/signal logs by status (`BUY`, `SELL`, `INVALID`) and download daily valuation & signal audit CSVs.
+  - View persisted backtest history (`ticker`, date range, rule specification, metrics) and overlay cumulative return curves across multiple runs.
+- Run the backend and frontend locally as separate services or with Docker Compose.
+- Deploy backend and frontend containers to Azure Container Apps via GitHub Actions.
 
 ## Architecture
 
 ```text
 Streamlit Frontend
-One-page input form and result charts
+Sidebar controls, KPI strip, interactive Altair dashboard, signal audit & run comparison
         |
         v
 FastAPI Backend
-API routes and request validation
+API routes (/api/prices, /api/backtest, /api/history) and request validation
         |
         v
 Domain Layer
 Stock, Account, Portfolio, Trade, RuleStrategy
         |
         v
-Market Data
-yfinance stock price data
+Market Data & Storage
+yfinance stock price data + JSON backtest history
         |
         v
 Cloud
@@ -44,13 +50,13 @@ The backend uses class-based domain objects for accounts, stocks, portfolios, tr
 
 The FastAPI backend includes:
 
-- Health check endpoint
-- Price data endpoint
-- Backtest endpoint
-- `Stock` base class
-- `DailyStock` and `HourlyStock`
+- Health check endpoint (`GET /health`)
+- Price data endpoint (`GET /api/prices`)
+- Backtest endpoint (`POST /api/backtest`)
+- History endpoint (`GET /api/history`) with run metadata (`ticker`, `start_date`, `end_date`, `data_type`, `strategy_summary`) and `daily_values`
+- `Stock` base class (`DailyStock` and `HourlyStock`)
 - `Portfolio` daily backtest loop
-- `RuleStrategy` with condition, action, and sizing
+- `RuleStrategy` with condition (`moving_avg`, `daily_return`, `price`, `date_gap`), action (`BUY`, `SELL`), and sizing (`cash_percent`, `position_percent`, `fixed_shares`)
 - Portfolio and account summary methods
 
 ## Local Backend Setup

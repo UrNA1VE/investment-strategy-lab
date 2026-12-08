@@ -1,7 +1,6 @@
 # Frontend
 
-This Streamlit frontend is intentionally simple. It lets a user configure one
-backtest from a single page and calls the FastAPI backend.
+The Streamlit frontend provides an interactive analytics dashboard and signal audit workbench backed by the FastAPI service (`streamlit_app.py`, `strategy_form.py`, `analytics.py`, `charts.py`, `history_view.py`, and `api_client.py`).
 
 ## Run Locally
 
@@ -22,15 +21,21 @@ pip install -r frontend/requirements.txt
 streamlit run frontend/streamlit_app.py
 ```
 
-The page will collect:
+## Sidebar Controls
 
-- Initial capital
-- Ticker and date range
-- Strategy condition
-- Action
-- Sizing rule
+1. **Ingestion & Capital**: `Ticker`, `Capital ($)`, `Start Date`, `End Date`, and `Granularity` (`daily` / `hourly`).
+2. **Strategy Rules**: Collapsible `BUY` and `SELL` rule settings (`moving_avg`, `daily_return`, `price`, `date_gap`, position sizing, and active date range).
 
-It displays:
+On first load, the app automatically runs a default scenario (`AAPL`, 180 days, 20-day MA rule) and persists results across interactions in `st.session_state`.
 
-- Stock price chart
-- Portfolio value chart
+## Views
+
+- **KPI Summary Strip**: `Initial Capital`, `Final Value`, `Strategy Return` (with excess return vs. Buy & Hold), `Buy & Hold Return`, `Max Drawdown`, and `Executed / Total Signals`.
+- **Strategy & KPI Dashboard**:
+  - Interactive Altair price chart with active rule overlays and `BUY` / `SELL` markers (plus an optional toggle for blocked `INVALID` signals).
+  - Strategy equity curve vs. Buy-and-Hold benchmark.
+  - Capital allocation stacked area chart (`Invested Equity` vs. `Cash Reserve`).
+  - Portfolio peak-to-trough drawdown (`%`) chart.
+- **Signal Audit & Compare**:
+  - Filterable signal execution table (`BUY`, `SELL`, `INVALID`) and CSV export buttons for daily portfolio valuation and trade audit logs.
+  - Persisted backtest run log and multi-run cumulative return comparison chart.
