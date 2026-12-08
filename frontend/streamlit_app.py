@@ -27,7 +27,7 @@ from charts import (
     sensitivity_comparison_chart,
 )
 from history_view import render_history
-from presets import PRESETS, apply_preset_to_state, describe_rule
+from presets import apply_preset_to_state, describe_rule
 from strategy_form import render_rule_inputs
 
 st.set_page_config(
@@ -75,30 +75,10 @@ def _initialize_defaults() -> None:
 _initialize_defaults()
 
 # ---------------------------------------------------------------------------
-# Sidebar: Presets, Ingestion Scope, Decision Rules & Execution
+# Sidebar: Ingestion Scope, Decision Rules & Execution
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.header("Data Solution Controls")
-    st.caption("1-Click Presets (Recommended for Demo)")
-
-    preset_cols = st.columns(len(PRESETS))
-    for idx, (preset_key, preset_cfg) in enumerate(PRESETS.items()):
-        with preset_cols[idx]:
-            if st.button(
-                preset_cfg["label"].split(" (")[0],
-                help=preset_cfg["description"],
-                use_container_width=True,
-                key=f"preset_btn_{preset_key}",
-            ):
-                apply_preset_to_state(preset_key, reference_end=date.today())
-                st.session_state["trigger_preset_run"] = True
-                st.rerun()
-
-    active_key = st.session_state.get("active_preset")
-    if active_key in PRESETS:
-        st.info(f"**Preset:** {PRESETS[active_key]['description']}")
-
-    st.divider()
     st.subheader("1. Ingestion & Capital")
     initial_capital = st.number_input(
         "Initial Capital ($)",
@@ -142,12 +122,11 @@ with st.sidebar:
     run_clicked = st.button("Run Data Pipeline & Backtest", type="primary", use_container_width=True)
 
 # ---------------------------------------------------------------------------
-# Trigger Pipeline Execution (Manual Run, Preset Click, or First-Visit Auto-Demo)
+# Trigger Pipeline Execution (Manual Run or First-Visit Auto-Demo)
 # ---------------------------------------------------------------------------
 should_auto_run = not st.session_state.get("auto_ran_once", False)
-should_preset_run = st.session_state.pop("trigger_preset_run", False)
 
-if run_clicked or should_preset_run or should_auto_run:
+if run_clicked or should_auto_run:
     st.session_state["auto_ran_once"] = True
     if not ticker:
         st.session_state["last_error"] = "Ticker symbol is required."
@@ -195,7 +174,7 @@ last_payload = st.session_state.get("last_payload")
 
 if not prices_payload or not backtest_payload or not last_payload:
     st.info(
-        "Configure a dataset and strategy in the sidebar (or click a 1-click preset) to run the data pipeline."
+        "Configure a dataset and strategy in the sidebar to run the data pipeline."
     )
     st.stop()
 
