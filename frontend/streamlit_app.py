@@ -112,11 +112,7 @@ with st.sidebar:
 
     strategy_configs = [cfg for cfg in (buy_rule_config, sell_rule_config) if cfg is not None]
 
-    if strategy_configs:
-        st.caption("Live Rule Specification")
-        for cfg in strategy_configs:
-            st.markdown(f"- {describe_rule(cfg)}")
-    else:
+    if not strategy_configs:
         st.warning("Enable at least one trading rule.")
 
     run_clicked = st.button("Run Data Pipeline & Backtest", type="primary", use_container_width=True)
