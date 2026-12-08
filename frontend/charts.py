@@ -4,112 +4,6 @@ import altair as alt
 import pandas as pd
 
 
-def price_outlier_chart(price_df: pd.DataFrame, outlier_threshold_pct: float) -> alt.LayerChart:
-    df = price_df.copy()
-    df["is_outlier"] = df["daily_return"].abs() >= (outlier_threshold_pct / 100.0)
-
-    base = alt.Chart(df).encode(x=alt.X("date:T", title="Date"))
-
-    line = base.mark_line(color="#2563EB", strokeWidth=2).encode(
-        y=alt.Y("close:Q", title="Close Price ($)", scale=alt.Scale(zero=False)),
-        tooltip=[
-            alt.Tooltip("date:T", title="Date"),
-            alt.Tooltip("close:Q", title="Close", format="$,.2f"),
-            alt.Tooltip("daily_return:Q", title="Daily Return", format=".2%"),
-            alt.Tooltip("volume:Q", title="Volume", format=","),
-        ],
-    )
-
-    outliers = (
-        alt.Chart(df[df["is_outlier"]])
-        .mark_circle(color="#DC2626", size=95)
-        .encode(
-            x="date:T",
-            y="close:Q",
-            tooltip=[
-                alt.Tooltip("date:T", title="Outlier Date"),
-                alt.Tooltip("close:Q", title="Close", format="$,.2f"),
-                alt.Tooltip("daily_return:Q", title="Daily Return", format=".2%"),
-            ],
-        )
-    )
-
-    return alt.layer(line, outliers).properties(height=320).interactive()
-
-
-def return_distribution_chart(price_df: pd.DataFrame, mean_ret: float, var_5: float) -> alt.LayerChart:
-    returns_df = price_df[["date", "daily_return"]].dropna().copy()
-    returns_df["ret_pct"] = returns_df["daily_return"] * 100.0
-
-    hist = (
-        alt.Chart(returns_df)
-        .mark_bar(color="#3B82F6", opacity=0.75)
-        .encode(
-            x=alt.X("ret_pct:Q", bin=alt.Bin(maxbins=28), title="Daily Return (%)"),
-            y=alt.Y("count():Q", title="Trading Days"),
-            tooltip=[alt.Tooltip("count():Q", title="Days in Bin")],
-        )
-    )
-
-    markers = pd.DataFrame(
-        [
-            {"label": f"Mean ({mean_ret * 100:.2f}%)", "value": mean_ret * 100.0, "color": "#0F766E"},
-            {"label": f"5% VaR ({var_5 * 100:.2f}%)", "value": var_5 * 100.0, "color": "#DC2626"},
-        ]
-    )
-
-    rules = (
-        alt.Chart(markers)
-        .mark_rule(strokeDash=[5, 4], strokeWidth=2)
-        .encode(
-            x="value:Q",
-            color=alt.Color("label:N", title="Reference"),
-            tooltip=[alt.Tooltip("label:N", title="Metric")],
-        )
-    )
-
-    return alt.layer(hist, rules).properties(height=300)
-
-
-def rolling_band_chart(rolling_df: pd.DataFrame, window: int) -> alt.Chart:
-    base = alt.Chart(rolling_df).encode(x=alt.X("date:T", title="Date"))
-
-    band = base.mark_area(color="#93C5FD", opacity=0.25).encode(
-        y=alt.Y("lower_band:Q", title="Price ($)", scale=alt.Scale(zero=False)),
-        y2="upper_band:Q",
-    )
-
-    close_line = base.mark_line(color="#1E3A8A", strokeWidth=2).encode(
-        y=alt.Y("close:Q", scale=alt.Scale(zero=False)),
-        tooltip=[
-            alt.Tooltip("date:T", title="Date"),
-            alt.Tooltip("close:Q", title="Close", format="$,.2f"),
-            alt.Tooltip("rolling_ma:Q", title=f"SMA({window})", format="$,.2f"),
-            alt.Tooltip("rolling_vol_ann:Q", title="Ann. Volatility", format=".1%"),
-        ],
-    )
-
-    ma_line = base.mark_line(color="#F59E0B", strokeWidth=2, strokeDash=[4, 3]).encode(
-        y="rolling_ma:Q"
-    )
-
-    return alt.layer(band, close_line, ma_line).properties(height=320).interactive()
-
-
-def rolling_volatility_volume_chart(rolling_df: pd.DataFrame, window: int) -> alt.Chart:
-    base = alt.Chart(rolling_df).encode(x=alt.X("date:T", title="Date"))
-
-    vol_line = base.mark_line(color="#7C3AED", strokeWidth=2).encode(
-        y=alt.Y("rolling_vol_ann:Q", title=f"{window}d Ann. Volatility", axis=alt.Axis(format=".0%")),
-        tooltip=[
-            alt.Tooltip("date:T", title="Date"),
-            alt.Tooltip("rolling_vol_ann:Q", title="Ann. Volatility", format=".1%"),
-            alt.Tooltip("volume:Q", title="Volume", format=","),
-        ],
-    )
-    return vol_line.properties(height=220).interactive()
-
-
 def price_and_signals_chart(
     price_df: pd.DataFrame,
     trades_df: pd.DataFrame,
@@ -130,7 +24,6 @@ def price_and_signals_chart(
     )
     layers.append(price_line)
 
-    # Overlay MA or Price trigger thresholds derived from active rules
     seen_ma_windows: set[int] = set()
     seen_trigger_prices: set[float] = set()
     for strat in strategies:

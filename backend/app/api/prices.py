@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.data.market_data_service import MarketDataService
 from app.domain.stock import StockDataError
-from app.models.responses import DataQualityReport, PriceDataResponse
+from app.models.responses import PriceDataResponse
 
 router = APIRouter(prefix="/api", tags=["prices"])
 
@@ -42,5 +42,4 @@ def get_prices(
         data_type=stock.data_type,
         row_count=len(stock.data),
         prices=stock.to_records(),
-        quality_report=DataQualityReport(**stock.quality_report) if stock.quality_report else None,
     )

@@ -8,19 +8,6 @@ class HealthResponse(BaseModel):
     service: str
 
 
-class DataQualityReport(BaseModel):
-    raw_row_count: int
-    cleaned_row_count: int
-    duplicates_removed: int
-    missing_values_dropped: int
-    ohlc_anomalies_count: int
-    non_positive_volume_count: int
-    required_columns_present: bool
-    date_sorted: bool
-    min_date: str | None = None
-    max_date: str | None = None
-
-
 class PriceBarResponse(BaseModel):
     date: date
     open: float
@@ -38,7 +25,6 @@ class PriceDataResponse(BaseModel):
     data_type: str
     row_count: int
     prices: list[PriceBarResponse]
-    quality_report: DataQualityReport | None = None
 
 
 class DailyValueResponse(BaseModel):
